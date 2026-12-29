@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 
@@ -7,6 +7,7 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 export default function SpotifyCallback() {
   const [searchParams] = useSearchParams();
   const [error, setError] = useState('');
+  const sentCode = useRef(false);
 
   useEffect(() => {
     const code = searchParams.get('code');
@@ -16,21 +17,21 @@ export default function SpotifyCallback() {
       return () => window.clearTimeout(errorTimer);
     }
 
-    let activo = true;
+  
+    if (sentCode.current) return undefined;
+    sentCode.current = true;
+
     axios.post(`${API_URL}/api/auth/spotify/exchange`, { code })
       .then((response) => {
-        if (!activo) return;
         localStorage.setItem('rewind:token', response.data.token);
         localStorage.setItem('rewind:user', JSON.stringify(response.data.usuario));
         window.location.replace('/stats');
       })
       .catch((requestError) => {
-        if (activo) setError(requestError.response?.data?.error || 'No se pudo iniciar sesión con Spotify.');
+        setError(requestError.response?.data?.error || 'No se pudo iniciar sesión con Spotify.');
       });
 
-    return () => {
-      activo = false;
-    };
+    return undefined;
   }, [searchParams]);
 
   return (
