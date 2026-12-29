@@ -122,6 +122,9 @@ app.post('/api/auth/spotify/exchange', (req, res) => {
   return res.json(authData.token);
 });
 
+// El concierto de ejemplo siempre queda 30 días en el futuro.
+const fechaDeRespaldo = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+
 const conciertosDeRespaldo = [
   {
     id: 'demo-1',
@@ -131,8 +134,8 @@ const conciertosDeRespaldo = [
     genero: 'Alternativo',
     precio: 'Consultar disponibilidad',
     url: 'https://www.ticketmaster.com.mx/',
-    fechaIso: '2026-12-19T20:00:00-06:00',
-    fecha: '19 DIC 2026',
+    fechaIso: fechaDeRespaldo,
+    fecha: formatearFecha(fechaDeRespaldo),
     lat: 19.4326,
     lng: -99.1332,
   },
