@@ -20,7 +20,21 @@ export default function MisGustos() {
         const response = await axios.get(`${API_URL}/api/auth/me`, {
           headers: { Authorization: `Bearer ${token}` },
         });
-        if (!activo || !response.data.lastfmUsername) return;
+        if (!activo) return;
+        if (!response.data.lastfmUsername) {
+          try {
+            const spotify = await axios.get(`${API_URL}/api/spotify/gustos`, {
+              headers: { Authorization: `Bearer ${token}` },
+            });
+            if (activo) {
+              setDatos(spotify.data);
+              localStorage.setItem('rewind:lastfmStats', JSON.stringify(spotify.data));
+            }
+          } catch {
+            // Sin artistas de Spotify: la persona puede usar Last.fm.
+          }
+          return;
+        }
         setUsuario(response.data.lastfmUsername);
         const gustosResponse = await axios.get(`${API_URL}/api/lastfm/stats`, {
           params: { username: response.data.lastfmUsername },
@@ -119,7 +133,7 @@ export default function MisGustos() {
         <div className="retro-box">
           <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '2px solid black', paddingBottom: '10px', marginBottom: '20px' }}>
             <h2>FRECUENCIAS FAVORITAS</h2>
-            <span>{datos ? `${datos.totalReproducciones.toLocaleString()} SCROBBLES` : 'LAST.FM'}</span>
+            <span>{datos?.fuente === 'spotify' ? 'SPOTIFY' : datos ? `${datos.totalReproducciones.toLocaleString()} SCROBBLES` : 'LAST.FM'}</span>
           </div>
 
           {!datos && !cargando && <p>Busca tu usuario para convertir tus escuchas reales en frecuencias favoritas.</p>}
@@ -139,7 +153,7 @@ export default function MisGustos() {
           <div style={{ borderTop: '2px dashed #ccc', margin: '20px 0', padding: '20px 0', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
             {artistas.map((artist) => (
               <span key={artist.nombre} style={{ border: 'var(--border-thick)', padding: '5px 10px', fontSize: '0.8rem', fontWeight: 'bold' }}>
-                {artist.nombre} ({artist.reproducciones.toLocaleString()})
+                {artist.nombre}{datos.fuente !== 'spotify' && ` (${artist.reproducciones.toLocaleString()})`}
               </span>
             ))}
           </div>

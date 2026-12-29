@@ -96,6 +96,11 @@ app.get('/api/spotify/callback', async (req, res) => {
     };
     usuario.spotifyId = profile.id;
     usuario.provider = usuario.provider || 'spotify';
+    try {
+      usuario.gustosSpotify = await obtenerGustosSpotify(tokenResponse.data.access_token);
+    } catch (gustosError) {
+      console.error('Artistas de Spotify no disponibles:', gustosError.message);
+    }
     usuarios[usuario.email] = usuario;
     guardarUsuarios(usuarios);
 
@@ -109,6 +114,34 @@ app.get('/api/spotify/callback', async (req, res) => {
     console.error('Spotify no disponible:', callbackError.message);
     return res.redirect(`${frontendUrl}/oauth/spotify?error=failed`);
   }
+});
+
+async function obtenerGustosSpotify(accessToken) {
+  const response = await axios.get('https://api.spotify.com/v1/me/top/artists', {
+    params: { limit: 20, time_range: 'medium_term' },
+    headers: { Authorization: `Bearer ${accessToken}` },
+    timeout: 8000,
+  });
+  const artistas = response.data?.items || [];
+
+  return {
+    fuente: 'spotify',
+    totalReproducciones: 0,
+    // Spotify no da reproducciones: el peso depende del lugar (el primero vale 100).
+    artistas: artistas.map((artista, posicion) => ({
+      nombre: artista.name,
+      reproducciones: 0,
+      porcentaje: Math.round(100 - (posicion * 60) / artistas.length),
+    })),
+    generos: [],
+  };
+}
+
+app.get('/api/spotify/gustos', autenticar, (req, res) => {
+  const gustos = leerUsuarios()[req.usuario.email]?.gustosSpotify;
+  return gustos?.artistas.length
+    ? res.json(gustos)
+    : res.status(404).json({ error: 'No hay artistas de Spotify guardados' });
 });
 
 app.post('/api/auth/spotify/exchange', (req, res) => {
