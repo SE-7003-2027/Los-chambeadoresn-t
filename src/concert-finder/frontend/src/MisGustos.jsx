@@ -30,10 +30,16 @@ export default function MisGustos() {
           localStorage.setItem('rewind:lastfmUser', response.data.lastfmUsername);
           localStorage.setItem('rewind:lastfmStats', JSON.stringify(gustosResponse.data));
         }
-      } catch {
-        localStorage.removeItem('rewind:token');
-        localStorage.removeItem('rewind:user');
-        if (activo) setError('Tu sesión expiró. Inicia sesión para recuperar tus gustos guardados.');
+      } catch (requestError) {
+        if (requestError.response?.status === 401){
+          localStorage.removeItem('rewind:token');
+          localStorage.removeItem('rewind:user');
+          if (activo) setError('Tu sesión expiró. Inicia sesión para recuperar tus gustos guardados.');
+
+        } else if (activo){
+          setError(requestError.response?.data?.error || 'No pudimos cargar tus gustos. Intenta de nuevo.');
+        }
+        
       }
     };
 
