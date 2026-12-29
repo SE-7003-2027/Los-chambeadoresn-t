@@ -442,7 +442,7 @@ app.post('/api/auth/login', async (req, res) => {
   const password = String(req.body.password || '');
   const usuario = leerUsuarios()[email];
 
-  if (!usuario || !(await bcrypt.compare(password, usuario.password))) {
+  if (!usuario || !usuario.password || !(await bcrypt.compare(password, usuario.password))) {
     return res.status(401).json({ error: 'Correo o contraseña incorrectos' });
   }
 
