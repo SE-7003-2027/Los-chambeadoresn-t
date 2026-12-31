@@ -96,6 +96,7 @@ export default function Conciertos() {
     .map((evento) => ({
       ...evento,
       afinidad: calcularAfinidad(evento, gustos),
+      motivo: explicarAfinidad(evento, gustos),
       distancia: ubicacion ? calcularDistancia(ubicacion, evento) : null,
     }))
     .filter((evento) => coincideFecha(evento, filtroFecha, fechaDesde, fechaHasta, ubicacion))
@@ -196,6 +197,7 @@ export default function Conciertos() {
               <p style={{ fontSize: '0.8rem', borderBottom: '2px solid', paddingBottom: '5px' }}>LIVE SET - EDICIÓN LIMITADA</p>
               <h2 style={{ fontSize: '2.5rem', marginTop: '10px' }}>{evento.artista}</h2>
               <p>{evento.genero}</p>
+                         {evento.motivo && <p><strong>{evento.motivo}</strong></p>}
               {gustos && <span className="badge-match" style={{ color: 'black' }}>{`${evento.afinidad}%`}</span>}
             </div>
             <div className="cinta-footer">
@@ -243,13 +245,24 @@ function convertirRadianes(grados) {
   return grados * (Math.PI / 180);
 }
 
-function calcularAfinidad(evento, gustos) {
-  if (!gustos) return 0;
+function buscarCoincidencias(evento, gustos) {
   const nombreEvento = evento.artista.toLowerCase();
   const generoEvento = evento.genero.toLowerCase();
-  const artista = gustos.artistas?.find((item) => nombreEvento.includes(item.nombre.toLowerCase()) || item.nombre.toLowerCase().includes(nombreEvento));
-  const genero = gustos.generos?.find((item) => generoEvento.includes(item.nombre.toLowerCase()) || item.nombre.toLowerCase().includes(generoEvento));
+  const artista = gustos?.artistas?.find((item) => nombreEvento.includes(item.nombre.toLowerCase()) || item.nombre.toLowerCase().includes(nombreEvento));
+  const genero = gustos?.generos?.find((item) => generoEvento.includes(item.nombre.toLowerCase()) || item.nombre.toLowerCase().includes(generoEvento));
+  return { artista, genero };
+}
+
+function calcularAfinidad(evento, gustos) {
+  const { artista, genero } = buscarCoincidencias(evento, gustos);
   const puntuacionArtista = artista ? Math.min(75, 35 + Math.round(artista.porcentaje * 0.4)) : 0;
   const puntuacionGenero = genero ? Math.min(25, Math.round(genero.porcentaje * 0.25)) : 0;
   return puntuacionArtista + puntuacionGenero;
+}
+
+function explicarAfinidad(evento, gustos) {
+  const { artista, genero } = buscarCoincidencias(evento, gustos);
+  if (artista) return `Porque escuchas a ${artista.nombre}`;
+  if (genero) return `Porque te gusta el género ${evento.genero}`;
+  return '';
 }
